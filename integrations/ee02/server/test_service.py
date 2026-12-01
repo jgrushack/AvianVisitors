@@ -17,7 +17,8 @@ class PublicationTest(unittest.TestCase):
             service.DATA = Path(tmp)
             manifest = service.publish(Image.new("RGB", (1200, 1600), "white"), "ready", [])
             with Image.open(Path(tmp) / manifest["image"].lstrip("/")) as image:
-                self.assertEqual(image.getextrema(), ((255, 255), (255, 255), (255, 255)))
+                self.assertEqual(image.mode, "P")
+                self.assertEqual(image.convert("RGB").getextrema(), ((255, 255), (255, 255), (255, 255)))
 
     def test_publication_preserves_old_images_and_last_good_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -32,8 +33,9 @@ class PublicationTest(unittest.TestCase):
             self.assertNotEqual(first["version"], second["version"])
             self.assertEqual(first_path.read_bytes(), first_bytes)
             with Image.open(Path(tmp) / second["image"].lstrip("/")) as image:
+                self.assertEqual(image.mode, "P")
                 palette = {tuple(service.PALETTE[i:i + 3]) for i in range(0, 18, 3)}
-                self.assertTrue(set(image.getdata()).issubset(palette))
+                self.assertTrue(set(image.convert("RGB").getdata()).issubset(palette))
             with self.assertRaises(ValueError):
                 service.publish(Image.new("RGB", (1, 1)), "ready", [])
             self.assertEqual(json.loads((Path(tmp) / "manifest.json").read_text()), second)
